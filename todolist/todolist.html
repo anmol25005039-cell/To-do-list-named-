@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FocusFlow - To Do List</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(-45deg, #ee7752, #e73c7e, #23a6d5, #23d5ab);
+      background-size: 400% 400%;
+      animation: gradientBG 15s ease infinite;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    @keyframes gradientBG {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .container {
+      width: 100%;
+      max-width: 500px;
+      background: rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(15px);
+      -webkit-backdrop-filter: blur(15px);
+      border-radius: 20px;
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
+      padding: 30px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: white;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 30px;
+      font-size: 2.5rem;
+      font-weight: 700;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+    }
+
+    .input-container {
+      display: flex;
+      margin-bottom: 30px;
+      gap: 10px;
+    }
+
+    #taskInput {
+      flex: 1;
+      padding: 15px;
+      font-size: 1.1rem;
+      border: none;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.25);
+      color: white;
+      outline: none;
+      backdrop-filter: blur(10px);
+    }
+
+    #taskInput::placeholder {
+      color: rgba(255, 255, 255, 0.7);
+    }
+
+    button#addTaskBtn {
+      padding: 0 25px;
+      background: #ff6b6b;
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-size: 1.5rem;
+      cursor: pointer;
+      transition: 0.3s;
+      box-shadow: 0 5px 15px rgba(255, 107, 107, 0.4);
+    }
+
+    button#addTaskBtn:hover {
+      background: #ff5252;
+      transform: translateY(-3px);
+    }
+
+    ul#taskList {
+      list-style: none;
+    }
+
+    li {
+      background: rgba(255, 255, 255, 0.1);
+      margin: 12px 0;
+      padding: 15px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: 0.3s;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    li.completed {
+      opacity: 0.6;
+      text-decoration: line-through;
+      background: rgba(0, 0, 0, 0.2);
+    }
+
+    li span {
+      flex: 1;
+      font-size: 1.1rem;
+      word-break: break-word;
+      cursor: pointer;
+    }
+
+    .actions button {
+      background: none;
+      border: none;
+      color: white;
+      font-size: 1.3rem;
+      margin-left: 10px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    .actions button:hover {
+      transform: scale(1.2);
+    }
+
+    .delete-btn { color: #ff6b6b; }
+
+    .clear-all {
+      margin-top: 30px;
+      text-align: center;
+    }
+
+    .clear-all button {
+      background: rgba(255, 255, 255, 0.2);
+      color: white;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      padding: 12px 30px;
+      border-radius: 12px;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    .clear-all button:hover {
+      background: rgba(255, 107, 107, 0.6);
+    }
+
+    .stats {
+      text-align: center;
+      margin-top: 20px;
+      font-size: 1.1rem;
+      opacity: 0.9;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>FocusFlow</h1>
+
+    <div class="input-container">
+      <input type="text" id="taskInput" placeholder="What needs to be done today?" />
+      <button id="addTaskBtn">Add</button>
+    </div>
+
+    <ul id="taskList"></ul>
+
+    <div class="stats" id="stats">0 tasks</div>
+
+    <div class="clear-all">
+      <button id="clearAllBtn">Clear Completed</button>
+    </div>
+  </div>
+
+  <script>
+    const taskInput = document.getElementById("taskInput");
+    const addTaskBtn = document.getElementById("addTaskBtn");
+    const taskList = document.getElementById("taskList");
+    const clearAllBtn = document.getElementById("clearAllBtn");
+    const stats = document.getElementById("stats");
+
+    let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+
+    function renderTasks() {
+      taskList.innerHTML = "";
+      const active = tasks.filter(t => !t.completed).length;
+      stats.textContent = `${active} active · ${tasks.length} total`;
+
+      tasks.forEach((task, i) => {
+        const li = document.createElement("li");
+        if (task.completed) li.classList.add("completed");
+
+        li.innerHTML = `
+          <span onclick="toggle(${i})">${task.text}</span>
+          <div class="actions">
+            <button onclick="toggle(${i})">Check</button>
+            <button class="delete-btn" onclick="remove(${i})">Trash</button>
+          </div>
+        `;
+        taskList.appendChild(li);
+      });
+    }
+
+    function add() {
+      const text = taskInput.value.trim();
+      if (!text) return;
+      tasks.push({ text, completed: false });
+      taskInput.value = "";
+      save();
+    }
+
+    function toggle(i) {
+      tasks[i].completed = !tasks[i].completed;
+      save();
+    }
+
+    function remove(i) {
+      tasks.splice(i, 1);
+      save();
+    }
+
+    function clearCompleted() {
+      tasks = tasks.filter(t => !t.completed);
+      save();
+    }
+
+    function save() {
+      localStorage.setItem("tasks", JSON.stringify(tasks));
+      renderTasks();
+    }
+
+    addTaskBtn.addEventListener("click", add);
+    taskInput.addEventListener("keypress", e => { if (e.key === "Enter") add(); });
+    clearAllBtn.addEventListener("click", clearCompleted);
+
+    renderTasks();
+  </script>
+</body>
+</html>
